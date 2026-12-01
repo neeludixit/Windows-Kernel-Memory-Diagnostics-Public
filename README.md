@@ -46,15 +46,35 @@ The objective was to identify the responsible device path and recover the retain
 
 ## Investigation Methodology
 
-```mermaid
-flowchart TD
-    A[High memory utilisation] --> B[Baseline benchmarking]
-    B --> C[Application and service analysis]
-    C --> D[Kernel pool diagnostics]
-    D --> E[Identify cxbm allocation]
-    E --> F[Driver dependency analysis]
-    F --> G[Controlled isolation tests]
-    G --> H[Identify OpenVPN DCO device path]
-    H --> I[Targeted device isolation]
-    I --> J[Memory recovery verification]
-    J --> K[Post-restart validation]
+1. High memory utilisation
+2. Baseline benchmarking
+3. Application and service analysis
+4. Kernel pool diagnostics
+5. Identify cxbm allocation
+6. Driver dependency analysis
+7. Controlled isolation tests
+8. Identify OpenVPN DCO device path
+9. Targeted device isolation
+10. Memory recovery verification
+11. Post-restart validation
+
+## Memory Allocation Architecture
+
+This sequence shows the driver and allocation path reported in the historical investigation.
+
+1. Norton OpenVPN DCO Adapter
+2. nll-ovpn-dco.sys
+3. NetAdapterCx.sys
+4. Windows Kernel Allocation API
+5. CXBM Nonpaged Pool
+6. 1043.31 MiB Retained
+
+## Remediation Results
+
+These are the system-wide nonpaged pool readings reported in the historical investigation.
+
+| Stage | Nonpaged kernel memory |
+|---|---:|
+| Before isolation | 1,432.21 MiB |
+| After isolation | 373.14 MiB |
+| After restart | 274.33 MiB |
