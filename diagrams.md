@@ -2,27 +2,18 @@
 
 ## Measurement and attribution
 
-```mermaid
-flowchart LR
-    A["Windows nonpaged pool"] --> B["System-wide CIM samples"]
-    A --> C["PoolMon bytes and counts by tag"]
-    B --> D["Compare matched windows"]
-    C --> E["Corroborate tag with driver or stack"]
-    D --> F["Assess recovery and attribution"]
-    E --> F
-```
+| Windows nonpaged pool evidence | Analysis |
+| --- | --- |
+| System-wide CIM samples | Compare matched measurement windows. |
+| PoolMon bytes and counts by tag | Corroborate the tag with a driver or call stack. |
+
+Use both analyses to assess memory recovery and driver attribution.
 
 ## Proposed repeat-run sequence
 
-```mermaid
-sequenceDiagram
-    participant O as Operator
-    participant W as Windows host
-    participant M as Measurement toolkit
-    O->>W: Run fixed workload
-    O->>M: Capture baseline
-    O->>W: Apply approved single-variable change
-    O->>M: Capture matched post-change window
-    M-->>O: Report median pool reduction
-    O->>W: Check VPN function and pool stability
-```
+1. Run a fixed workload on the Windows host.
+2. Capture a baseline with the measurement toolkit.
+3. Apply one approved change on the Windows host.
+4. Capture a matched post-change window with the toolkit.
+5. Use the toolkit to report the median pool reduction.
+6. Check VPN function and pool stability on the Windows host.
