@@ -1,4 +1,3 @@
-
 # Windows Kernel Memory Diagnostics
 
 ### Root Cause Analysis | Performance Engineering | PowerShell Automation
@@ -49,144 +48,13 @@ The objective was to identify the responsible device path and recover the retain
 
 ```mermaid
 flowchart TD
-    A["High Memory Utilisation"] --> B["Baseline Benchmarking"]
-    B --> C["Application and Service Analysis"]
-    C --> D["Kernel Pool Diagnostics"]
-    D --> E["Identify CXBM Allocation"]
-    E --> F["Driver Dependency Analysis"]
-    F --> G["Controlled Isolation Tests"]
-    G --> H["Identify OpenVPN DCO Device Path"]
-    H --> I["Targeted Device Isolation"]
-    I --> J["Memory Recovery Verification"]
-    J --> K["Post-Restart Validation"]
-```
-
-## Root Cause Analysis
-
-The investigation identified a persistent allocation associated with the `cxbm` nonpaged pool tag.
-
-- Outstanding allocations: 40,960
-- Allocated bytes: 1,093,992,448
-- Allocating framework: NetAdapterCx.sys
-- Responsible device path: Norton OpenVPN Data Channel Offload
-- Client driver: nll-ovpn-dco.sys
-- Driver version: 2.8.7.53
-
-Changing the VPN protocol from Automatic to WireGuard did not eliminate the allocation.
-
-Controlled isolation of the identified virtual network adapter released all 40,960 outstanding allocations.
-
-The allocation remained absent following a Windows restart and an eleven-sample, five-minute validation.
-
-The exact internal buffer-sizing decision remains undetermined.
-
-## Memory Allocation Architecture
-
-```mermaid
-flowchart TD
-    A["Norton OpenVPN DCO Adapter"] --> B["nll-ovpn-dco.sys"]
-    B --> C["NetAdapterCx.sys"]
-    C --> D["Windows Kernel Allocation API"]
-    D --> E["CXBM Nonpaged Pool"]
-    E --> F["1043.31 MiB Retained"]
-```
-
-## Remediation Results
-
-```mermaid
-flowchart LR
-    A["Before: 1432.21 MiB"] --> B["After Isolation: 373.14 MiB"]
-    B --> C["After Restart: 274.33 MiB"]
-```
-
-## Engineering Principles
-
-- Evidence-based troubleshooting
-- Controlled single-variable testing
-- Non-destructive diagnostics
-- Reversible remediation
-- Baseline and post-change benchmarking
-- Driver dependency analysis
-- Security-conscious system engineering
-- Human approval for configuration changes
-- Explicit identification of diagnostic limitations
-
-## Run the Toolkit
-
-The final v0.2.0 release candidate (v0.2.0-rc.2) passed 29 Pester tests on Windows PowerShell 5.1.26100.9818, with zero failures, skips or pending tests. Independent live CIM validation then passed in the same session. Both schema 2 captures passed completeness checks, with observed intervals of 3.0275 seconds (Before) and 3.014 seconds (Control). PowerShell 7 compatibility remains unverified for this release. See the [validation report](validation.md) for the fixture cleanup fix and regression test.
-
-From the repository folder in Windows PowerShell 5.1:
-
-```powershell
-New-Item -ItemType Directory -Force artifacts | Out-Null
-
-.\Measure-NonpagedPool.ps1 -Phase Before |
-    Export-Csv -NoTypeInformation artifacts\before.csv
-
-# Apply an independently approved intervention.
-# Allow the system to settle.
-
-.\Measure-NonpagedPool.ps1 -Phase After |
-    Export-Csv -NoTypeInformation artifacts\after.csv
-
-.\Compare-NonpagedPool.ps1 artifacts\before.csv artifacts\after.csv
-```
-
-Each capture defaults to 30 samples separated by 10 seconds.
-
-Use a new output file for each run and discard any partial capture after a collection error.
-
-The collector reads the local CIM performance provider and makes no adapter or system configuration changes.
-
-The toolkit also includes on-demand PoolMon tag snapshots with exact, case-sensitive matching and separate paged and nonpaged rows. PoolMon requires a separately installed Windows Driver Kit copy with a valid Authenticode signature from an expected Microsoft publisher.
-
-```powershell
-Import-Module .\modules\PoolMon.psm1
-Get-PoolMonObservation -Tag cxbm, AfdB
-```
-
-## Project Documentation
-
-| Document | Description |
-|---|---|
-| [Toolkit Guide](toolkit-guide.md) | Capture, comparison, PoolMon and live validation |
-| [Changelog](CHANGELOG.md) | Release changes |
-| [Root Cause Analysis](root-cause.md) | Technical investigation and driver attribution |
-| [Technical Diagrams](diagrams.md) | System architecture and diagnostic workflow |
-| [Benchmark Report](benchmark.md) | Performance measurements and repeat-run protocol |
-| [Validation Report](validation.md) | Testing, validation and evidence sanitisation |
-
-## Security and Risk Management
-
-Memory Integrity and Virtualisation-Based Security remained enabled throughout the final remediation.
-
-Antivirus and firewall protection were not intentionally disabled. Independent verification of their final protection status and full VMware functionality remained outstanding.
-
-The device isolation is a validated workaround for the investigated configuration, not an officially supported permanent vendor fix.
-
-## AI-Assisted Engineering
-
-ChatGPT and Codex supported diagnostic script development, technical analysis, hypothesis testing, and documentation.
-
-System modifications required human approval, with technical conclusions evaluated against measured diagnostic evidence.
-
-## Future Development
-
-- Continuous kernel pool-tag monitoring
-- Driver dependency mapping
-- Historical benchmark comparison
-- HTML diagnostic dashboards
-- Configurable diagnostic thresholds
-- Automated regression detection
-- Structured engineering audit reports
-
-## Technical Reference
-
-- [Microsoft Memory Pools](https://learn.microsoft.com/en-us/windows/win32/memory/memory-pools)
-- [Microsoft NetAdapterCx](https://learn.microsoft.com/en-us/windows-hardware/drivers/netcx)
-
-## Disclaimer
-
-This repository documents an individual engineering investigation for educational and professional portfolio purposes.
-
-Results are specific to the investigated hardware and software configuration. Driver isolation should not be performed on production systems without appropriate authorisation, risk assessment and vendor guidance.
+    A[High memory utilisation] --> B[Baseline benchmarking]
+    B --> C[Application and service analysis]
+    C --> D[Kernel pool diagnostics]
+    D --> E[Identify cxbm allocation]
+    E --> F[Driver dependency analysis]
+    F --> G[Controlled isolation tests]
+    G --> H[Identify OpenVPN DCO device path]
+    H --> I[Targeted device isolation]
+    I --> J[Memory recovery verification]
+    J --> K[Post-restart validation]
